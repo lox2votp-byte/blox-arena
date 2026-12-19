@@ -40,7 +40,7 @@ const enemies = [];
 const bullets = [];
 const pickups = [];
 const fx = [];
-const playerPos = new THREE.Vector3(0, 0, 12);
+const playerPos = new THREE.Vector3(0, 0, 8);
 let camYaw = Math.PI;
 let camPitch = 0.22;
 let fireCd = 0;
@@ -128,25 +128,27 @@ function buildWorld() {
 
   // cover: crates and walls
   const layout = [
-    [0, 0, 6, 2.6, 6, 0xb98a55],
-    [-9, -6, 3, 2.2, 3, 0xc79a63],
-    [9, -6, 3, 2.2, 3, 0xc79a63],
-    [-9, 7, 3, 2.2, 3, 0xc79a63],
-    [9, 7, 3, 2.2, 3, 0xc79a63],
-    [-16, 0, 2, 3, 10, 0x8d94a3],
-    [16, 0, 2, 3, 10, 0x8d94a3],
-    [0, -15, 10, 3, 2, 0x8d94a3],
-    [0, 15, 10, 3, 2, 0x8d94a3],
-    [-5, -22, 4, 2.4, 4, 0xb98a55],
-    [6, -22, 4, 2.4, 4, 0xb98a55],
-    [-6, 23, 4, 2.4, 4, 0xb98a55],
-    [7, 22, 4, 2.4, 4, 0xb98a55],
-    [-22, 12, 4, 2.4, 4, 0xb98a55],
-    [22, -12, 4, 2.4, 4, 0xb98a55],
-    [-22, -14, 3, 1.6, 3, 0xd0a06b],
-    [22, 14, 3, 1.6, 3, 0xd0a06b],
-    [-13, 17, 3, 1.6, 3, 0xd0a06b],
-    [13, -17, 3, 1.6, 3, 0xd0a06b],
+    [0, 0, 3, 2.0, 3, 0xb98a55],
+    [-7, -7, 4, 2.4, 4, 0xc79a63],
+    [7, -7, 4, 2.4, 4, 0xc79a63],
+    [-7, 7, 4, 2.4, 4, 0xc79a63],
+    [7, 7, 4, 2.4, 4, 0xc79a63],
+    [-18, -4, 2, 3, 12, 0x8d94a3],
+    [18, 4, 2, 3, 12, 0x8d94a3],
+    [-4, -18, 12, 3, 2, 0x8d94a3],
+    [4, 18, 12, 3, 2, 0x8d94a3],
+    [-24, -24, 5, 2.4, 5, 0xb98a55],
+    [24, -24, 5, 2.4, 5, 0xb98a55],
+    [-24, 24, 5, 2.4, 5, 0xb98a55],
+    [24, 24, 5, 2.4, 5, 0xb98a55],
+    [-14, 14, 3, 1.6, 3, 0xd0a06b],
+    [14, -14, 3, 1.6, 3, 0xd0a06b],
+    [14, 14, 3, 1.6, 3, 0xd0a06b],
+    [-14, -14, 3, 1.6, 3, 0xd0a06b],
+    [-25, 0, 3, 1.6, 3, 0xd0a06b],
+    [25, 0, 3, 1.6, 3, 0xd0a06b],
+    [0, -25, 3, 1.6, 3, 0xd0a06b],
+    [0, 25, 3, 1.6, 3, 0xd0a06b],
   ];
   for (const [x, z, w, h, d, c] of layout) block(x, z, w, h, d, c);
 }
@@ -225,7 +227,7 @@ function startGame() {
   S.health = S.maxHealth;
   S.score = 0;
   S.wave = 0;
-  playerPos.set(0, 0, 12);
+  playerPos.set(0, 0, 8);
   camYaw = Math.PI;
   camPitch = 0.22;
   firing = false;
@@ -666,17 +668,49 @@ function updateWaves(dt) {
 function updateCamera(dt) {
   const cp = Math.cos(camPitch);
   const sp = Math.sin(camPitch);
-  let cx = playerPos.x - Math.sin(camYaw) * cp * CAM_DIST;
-  let cz = playerPos.z - Math.cos(camYaw) * cp * CAM_DIST;
-  let cy = 1.5 + sp * CAM_DIST;
+  const wantX = playerPos.x - Math.sin(camYaw) * cp * CAM_DIST;
+  const wantZ = playerPos.z - Math.cos(camYaw) * cp * CAM_DIST;
+  const wantY = 1.5 + sp * CAM_DIST;
+
+  // pull the camera in when cover is in the way, so the view never sits inside a crate
+  let cx = wantX;
+  let cy = wantY;
+  let cz = wantZ;
+  const hx = playerPos.x;
+  const hy = 1.75;
+  const hz = playerPos.z;
+  const STEPS = 10;
+  for (let i = 1; i <= STEPS; i++) {
+    const t = i / STEPS;
+    const sx = hx + (wantX - hx) * t;
+    const sy = hy + (wantY - hy) * t;
+    const sz = hz + (wantZ - hz) * t;
+    if (pointBlocked(sx, sy, sz, 0.4)) {
+      const tt = Math.max(0.12, (i - 1) / STEPS);
+      cx = hx + (wantX - hx) * tt;
+      cy = hy + (wantY - hy) * tt;
+      cz = hz + (wantZ - hz) * tt;
+      break;
+    }
+  }
+
   if (shake > 0.001) {
     cx += rnd(-1, 1) * shake * 0.4;
     cy += rnd(-1, 1) * shake * 0.4;
     cz += rnd(-1, 1) * shake * 0.4;
     shake = Math.max(0, shake - dt * 2.4);
   }
-  camera.position.set(cx, cy, cz);
+  camera.position.set(cx, Math.max(0.7, cy), cz);
   camera.lookAt(playerPos.x, 1.45, playerPos.z);
+}
+
+function pointBlocked(x, y, z, r) {
+  if (y < 0.35) return true;
+  for (let i = 0; i < obstacles.length; i++) {
+    const o = obstacles[i];
+    if (Math.abs(x - o.x) < o.hw + r && Math.abs(z - o.z) < o.hd + r && y < o.h + r) return true;
+  }
+  return false;
 }
 
 function updateHud() {
