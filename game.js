@@ -415,14 +415,16 @@ function damageEnemy(e, dmg) {
 /* shooting                                                           */
 /* ------------------------------------------------------------------ */
 
+function aimDir() {
+  const tilt = -(camPitch - 0.22) * 0.9;
+  return new THREE.Vector3(Math.sin(camYaw), tilt, Math.cos(camYaw)).normalize();
+}
+
 function shoot() {
   const origin = new THREE.Vector3(playerPos.x, 1.35, playerPos.z);
-  const camDir = new THREE.Vector3();
-  camera.getWorldDirection(camDir);
-  const aimPoint = new THREE.Vector3().copy(camera.position).addScaledVector(camDir, 70);
-  let dir = aimPoint.sub(origin).normalize();
+  let dir = aimDir();
 
-  const assist = findAssistTarget(origin, camDir);
+  const assist = findAssistTarget(origin, dir);
   if (assist) {
     dir = new THREE.Vector3(assist.pos.x - origin.x, 1.2 - origin.y, assist.pos.z - origin.z).normalize();
   }
@@ -675,9 +677,16 @@ function updateWaves(dt) {
 function updateCamera(dt) {
   const cp = Math.cos(camPitch);
   const sp = Math.sin(camPitch);
-  const wantX = playerPos.x - Math.sin(camYaw) * cp * CAM_DIST;
-  const wantZ = playerPos.z - Math.cos(camYaw) * cp * CAM_DIST;
-  const wantY = 1.5 + sp * CAM_DIST;
+  const fx0 = Math.sin(camYaw);
+  const fz0 = Math.cos(camYaw);
+  const rx0 = -Math.cos(camYaw);
+  const rz0 = Math.sin(camYaw);
+  const SHOULDER = 0.85;
+  const pivotX = playerPos.x + rx0 * SHOULDER;
+  const pivotZ = playerPos.z + rz0 * SHOULDER;
+  const wantX = pivotX - fx0 * cp * CAM_DIST;
+  const wantZ = pivotZ - fz0 * cp * CAM_DIST;
+  const wantY = 1.6 + sp * CAM_DIST;
 
   // pull the camera in when cover is in the way, so the view never sits inside a crate
   let cx = wantX;
@@ -708,7 +717,7 @@ function updateCamera(dt) {
     shake = Math.max(0, shake - dt * 2.4);
   }
   camera.position.set(cx, Math.max(0.7, cy), cz);
-  camera.lookAt(playerPos.x, 1.45, playerPos.z);
+  camera.lookAt(pivotX, 1.5, pivotZ);
 }
 
 function pointBlocked(x, y, z, r) {
@@ -729,6 +738,16 @@ function updateHud() {
   $('scoreNum').textContent = S.score;
   $('waveNum').textContent = S.wave;
   $('hurt').style.opacity = hurt > 0.02 ? String(hurt) : '0';
+
+  if (camera) {
+    const p = new THREE.Vector3(playerPos.x, 1.35, playerPos.z).addScaledVector(aimDir(), 25);
+    p.project(camera);
+    const sx = (p.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-p.y * 0.5 + 0.5) * window.innerHeight;
+    const ch = $('crosshair');
+    ch.style.left = sx + 'px';
+    ch.style.top = sy + 'px';
+  }
 }
 
 function animate() {
