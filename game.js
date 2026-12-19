@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-const ARENA = 34;          // half extent of the playfield
+let ARENA = 40;            // half extent of the playfield (per map)
 const PLAYER_R = 0.55;
 const PLAYER_SPEED = 6.2;
 const CAM_DIST = 6.4;
@@ -86,7 +86,7 @@ function init() {
 
   buildWorld();
 
-  playerGroup = makeCharacter({ body: 0x2f7cf6, head: 0xf5cd30, arms: 0x2b6cd4, legs: 0x1f3f86 });
+  playerGroup = makeCharacter({ body: 0x2f7cf6, head: 0xf5cd30, arms: 0x2b6cd4, legs: 0x1f3f86, gear: 'visor' });
   const gun = makeGun();
   gun.position.set(0.46, 1.36, 0.5);
   playerGroup.add(gun);
@@ -109,56 +109,102 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
-function buildWorld() {
+const MAPS = [
+  {
+    name: 'الصحراء',
+    sky: 0xf0d9a8, fog: 0xead7a9, ground: 0xd9c08a, grid1: 0xb8a071, grid2: 0xc4ab7c, wall: 0xb08a55,
+    crates: [0xb98a55, 0xc79a63, 0xd0a06b], arena: 40,
+    layout: [
+      [0, 0, 3, 2.0, 3, 0], [-7, -7, 4, 2.4, 4, 1], [7, -7, 4, 2.4, 4, 1],
+      [-7, 7, 4, 2.4, 4, 1], [7, 7, 4, 2.4, 4, 1],
+      [-18, -4, 2, 3, 12, 2], [18, 4, 2, 3, 12, 2], [-4, -18, 12, 3, 2, 2], [4, 18, 12, 3, 2, 2],
+      [-26, -26, 5, 2.4, 5, 1], [26, -26, 5, 2.4, 5, 1], [-26, 26, 5, 2.4, 5, 1], [26, 26, 5, 2.4, 5, 1],
+      [-14, 14, 3, 1.6, 3, 2], [14, -14, 3, 1.6, 3, 2], [14, 14, 3, 1.6, 3, 2], [-14, -14, 3, 1.6, 3, 2],
+      [-28, 0, 3, 1.6, 3, 2], [28, 0, 3, 1.6, 3, 2], [0, -28, 3, 1.6, 3, 2], [0, 28, 3, 1.6, 3, 2],
+    ],
+  },
+  {
+    name: 'المدينة ليلاً',
+    sky: 0x141a28, fog: 0x1b2233, ground: 0x2b3448, grid1: 0x3a465e, grid2: 0x46536d, wall: 0x4a5568,
+    crates: [0x3f4a5f, 0x55607a, 0x2f3a4d], arena: 46,
+    layout: [
+      [-10, -10, 8, 6, 8, 0], [12, -12, 8, 8, 8, 0], [-12, 12, 8, 7, 8, 0], [10, 10, 8, 5, 8, 0],
+      [0, 0, 6, 3, 6, 1],
+      [-24, 0, 2, 6, 22, 2], [24, 0, 2, 6, 22, 2], [0, -26, 22, 6, 2, 2], [0, 26, 22, 6, 2, 2],
+      [-30, -30, 6, 4, 6, 1], [30, -30, 6, 4, 6, 1], [-30, 30, 6, 4, 6, 1], [30, 30, 6, 4, 6, 1],
+      [-16, -4, 3, 2, 3, 2], [16, 4, 3, 2, 3, 2], [-4, 18, 3, 2, 3, 2], [4, -18, 3, 2, 3, 2],
+      [-32, 8, 4, 2.4, 4, 1], [32, -8, 4, 2.4, 4, 1], [8, 32, 4, 2.4, 4, 1], [-8, -32, 4, 2.4, 4, 1],
+    ],
+  },
+  {
+    name: 'الثلج',
+    sky: 0x9fc4e8, fog: 0xdfe9f4, ground: 0xe6eef7, grid1: 0xc7d6e6, grid2: 0xd3dfeb, wall: 0x8fa4bb,
+    crates: [0xa8bcd0, 0xc2d3e2, 0x94a9bf], arena: 36,
+    layout: [
+      [0, 0, 5, 3, 5, 0], [-9, -9, 5, 4, 5, 1], [9, 9, 5, 4, 5, 1], [-9, 9, 4, 2.4, 4, 2], [9, -9, 4, 2.4, 4, 2],
+      [-18, 0, 2, 4, 14, 1], [18, 0, 2, 4, 14, 1], [0, -18, 14, 4, 2, 1], [0, 18, 14, 4, 2, 1],
+      [-24, -24, 4, 3, 4, 2], [24, 24, 4, 3, 4, 2], [-24, 24, 4, 3, 4, 2], [24, -24, 4, 3, 4, 2],
+      [-13, 13, 3, 1.8, 3, 0], [13, -13, 3, 1.8, 3, 0], [-13, -13, 3, 1.8, 3, 0], [13, 13, 3, 1.8, 3, 0],
+    ],
+  },
+];
+
+const SKINS = [
+  { body: 0xd23b32, head: 0xf0c04a, arms: 0xb32b24, legs: 0x6f1a16, gear: 'none' },
+  { body: 0x8e44ad, head: 0xf5cd30, arms: 0x6c3483, legs: 0x4a235a, gear: 'visor' },
+  { body: 0x2e8b57, head: 0xd9c08a, arms: 0x236b43, legs: 0x17452c, gear: 'helmet' },
+  { body: 0x34495e, head: 0xe67e22, arms: 0x2c3e50, legs: 0x1b2631, gear: 'cap' },
+  { body: 0xc0392b, head: 0xecf0f1, arms: 0x922b21, legs: 0x641e16, gear: 'visor' },
+  { body: 0x16a085, head: 0xf1c40f, arms: 0x117a65, legs: 0x0e6655, gear: 'helmet' },
+  { body: 0xe67e22, head: 0x2c3e50, arms: 0xca6f1e, legs: 0x7e5109, gear: 'cap' },
+  { body: 0x5d6d7e, head: 0xe74c3c, arms: 0x4a5866, legs: 0x2f3a44, gear: 'none' },
+];
+
+let worldObjects = [];
+let currentMap = 0;
+
+function buildWorld(idx) {
+  const M = MAPS[idx];
+  currentMap = idx;
+  ARENA = M.arena;
+
+  for (let i = 0; i < worldObjects.length; i++) scene.remove(worldObjects[i]);
+  worldObjects.length = 0;
+  obstacles.length = 0;
+
+  scene.background = new THREE.Color(M.sky);
+  scene.fog = new THREE.Fog(M.fog, M.arena * 1.15, M.arena * 2.6);
+
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA * 2 + 12, ARENA * 2 + 12),
-    new THREE.MeshLambertMaterial({ color: 0x5da845 })
+    new THREE.MeshLambertMaterial({ color: M.ground })
   );
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
+  worldObjects.push(ground);
 
-  const grid = new THREE.GridHelper(ARENA * 2, 34, 0x4c8f3a, 0x549a41);
+  const grid = new THREE.GridHelper(ARENA * 2, Math.round(ARENA), M.grid1, M.grid2);
   grid.position.y = 0.02;
   scene.add(grid);
+  worldObjects.push(grid);
 
-  // boundary walls
   const W = ARENA + 1;
-  block(0, -W, W * 2 + 4, 2.2, 2, 0x9aa0aa);
-  block(0, W, W * 2 + 4, 2.2, 2, 0x9aa0aa);
-  block(-W, 0, 2, 2.2, W * 2 + 4, 0x9aa0aa);
-  block(W, 0, 2, 2.2, W * 2 + 4, 0x9aa0aa);
+  block(0, -W, W * 2 + 4, 2.2, 2, M.wall);
+  block(0, W, W * 2 + 4, 2.2, 2, M.wall);
+  block(-W, 0, 2, 2.2, W * 2 + 4, M.wall);
+  block(W, 0, 2, 2.2, W * 2 + 4, M.wall);
 
-  // cover: crates and walls
-  const layout = [
-    [0, 0, 3, 2.0, 3, 0xb98a55],
-    [-7, -7, 4, 2.4, 4, 0xc79a63],
-    [7, -7, 4, 2.4, 4, 0xc79a63],
-    [-7, 7, 4, 2.4, 4, 0xc79a63],
-    [7, 7, 4, 2.4, 4, 0xc79a63],
-    [-18, -4, 2, 3, 12, 0x8d94a3],
-    [18, 4, 2, 3, 12, 0x8d94a3],
-    [-4, -18, 12, 3, 2, 0x8d94a3],
-    [4, 18, 12, 3, 2, 0x8d94a3],
-    [-24, -24, 5, 2.4, 5, 0xb98a55],
-    [24, -24, 5, 2.4, 5, 0xb98a55],
-    [-24, 24, 5, 2.4, 5, 0xb98a55],
-    [24, 24, 5, 2.4, 5, 0xb98a55],
-    [-14, 14, 3, 1.6, 3, 0xd0a06b],
-    [14, -14, 3, 1.6, 3, 0xd0a06b],
-    [14, 14, 3, 1.6, 3, 0xd0a06b],
-    [-14, -14, 3, 1.6, 3, 0xd0a06b],
-    [-25, 0, 3, 1.6, 3, 0xd0a06b],
-    [25, 0, 3, 1.6, 3, 0xd0a06b],
-    [0, -25, 3, 1.6, 3, 0xd0a06b],
-    [0, 25, 3, 1.6, 3, 0xd0a06b],
-  ];
-  for (const [x, z, w, h, d, c] of layout) block(x, z, w, h, d, c);
+  for (let i = 0; i < M.layout.length; i++) {
+    const b = M.layout[i];
+    block(b[0], b[1], b[2], b[3], b[4], M.crates[b[5] % M.crates.length]);
+  }
 }
 
 function block(x, z, w, h, d, color) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
   m.position.set(x, h / 2, z);
   scene.add(m);
+  worldObjects.push(m);
   obstacles.push({ x, z, hw: w / 2, hd: d / 2, h });
   return m;
 }
@@ -166,22 +212,69 @@ function block(x, z, w, h, d, color) {
 function makeCharacter(c) {
   const g = new THREE.Group();
   const mat = (col) => new THREE.MeshLambertMaterial({ color: col });
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xe0a86a });
+  const darkMat = new THREE.MeshLambertMaterial({ color: 0x22262f });
+
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.5), mat(c.body));
   torso.position.y = 1.3;
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.26, 0.56), mat(c.arms));
+  chest.position.y = 1.62;
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), mat(c.head));
   head.position.y = 2.1;
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), mat(c.arms));
-  armL.position.set(-0.57, 1.3, 0);
-  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.26), mat(c.arms));
-  armR.position.set(0.57, 1.3, 0);
+
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), mat(c.arms));
+  armL.position.set(-0.57, 1.32, 0);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), mat(c.arms));
+  armR.position.set(0.57, 1.32, 0);
+  const handL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.22), skinMat);
+  handL.position.set(0, -0.46, 0);
+  armL.add(handL);
+  const handR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.22), skinMat);
+  handR.position.set(0, -0.46, 0);
+  armR.add(handR);
+
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.32), mat(c.legs));
   legL.position.set(-0.23, 0.4, 0);
   const legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.32), mat(c.legs));
   legR.position.set(0.23, 0.4, 0);
+  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.4), darkMat);
+  bootL.position.set(0, -0.31, 0.04);
+  legL.add(bootL);
+  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.4), darkMat);
+  bootR.position.set(0, -0.31, 0.04);
+  legR.add(bootR);
+
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.64, 0.24), mat(c.legs));
+  pack.position.set(0, 1.34, -0.35);
+  const padL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.34), mat(c.arms));
+  padL.position.set(-0.57, 1.7, 0);
+  const padR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.34), mat(c.arms));
+  padR.position.set(0.57, 1.7, 0);
+
+  const parts = [torso, chest, head, armL, armR, legL, legR, pack, padL, padR];
+
+  if (c.gear === 'helmet') {
+    const helm = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.32, 0.66), new THREE.MeshLambertMaterial({ color: 0x2b3444 }));
+    helm.position.y = 2.36;
+    parts.push(helm);
+  } else if (c.gear === 'visor') {
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.06), new THREE.MeshBasicMaterial({ color: 0x66e0ff }));
+    visor.position.set(0, 2.14, 0.29);
+    parts.push(visor);
+  } else if (c.gear === 'cap') {
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.6), mat(c.arms));
+    cap.position.y = 2.4;
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.22), mat(c.arms));
+    brim.position.set(0, 2.34, 0.36);
+    parts.push(cap, brim);
+  }
+
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.03;
-  g.add(torso, head, armL, armR, legL, legR, shadow);
+  parts.push(shadow);
+
+  for (let i = 0; i < parts.length; i++) g.add(parts[i]);
   g.userData = { armL, armR, legL, legR, head };
   return g;
 }
@@ -229,7 +322,12 @@ function moveEntity(p, dx, dz, r) {
 /* game flow                                                          */
 /* ------------------------------------------------------------------ */
 
-function startGame() {
+let selectedMap = 0;
+
+function startGame(mapIdx) {
+  selectedMap = (mapIdx === undefined) ? selectedMap : mapIdx;
+  buildWorld(selectedMap);
+  startMusic('hype');
   S.phase = 'play';
   S.health = S.maxHealth;
   S.score = 0;
@@ -264,6 +362,7 @@ function nextWave() {
   spawnCd = 0;
   intermission = 2.6;
   banner('الموجة ' + S.wave);
+  waveSfx();
 }
 
 function gameOver() {
@@ -278,6 +377,8 @@ function gameOver() {
   $('overWave').textContent = 'وصلت إلى الموجة ' + S.wave;
   $('bestOver').textContent = S.best;
   $('overScreen').classList.remove('hidden');
+  stopMusic();
+  startMusic('calm');
 }
 
 function banner(text) {
@@ -308,7 +409,8 @@ function spawnEnemy() {
     tries++;
   } while ((blocked(px, pz, 1.1) || Math.hypot(px - playerPos.x, pz - playerPos.z) < 11) && tries < 50);
 
-  const g = makeCharacter({ body: 0xd23b32, head: 0xf0c04a, arms: 0xb32b24, legs: 0x6f1a16 });
+  const skin = SKINS[Math.floor(Math.random() * SKINS.length)];
+  const g = makeCharacter(skin);
   const gun = makeGun();
   gun.position.set(0.46, 1.36, 0.5);
   g.add(gun);
@@ -393,7 +495,7 @@ function enemyShoot(e, dist) {
     playerPos.z - oz + rnd(-1.2, 1.2)
   ).normalize();
   spawnBullet(new THREE.Vector3(ox, 1.3, oz), dir, 19 + S.wave * 0.5, 'enemy', 7);
-  sfx(180, 0.05, 'square', 0.02);
+  enemyShotSfx();
 }
 
 function damageEnemy(e, dmg) {
@@ -407,7 +509,7 @@ function damageEnemy(e, dmg) {
   scene.remove(e.group);
   burst(new THREE.Vector3(e.pos.x, 1.2, e.pos.z), 0xd23b32, 8);
   S.score += 100 + S.wave * 10;
-  sfx(520, 0.1, 'triangle', 0.03);
+  killSfx();
   if (Math.random() < 0.32) spawnPickup(e.pos.x, e.pos.z);
 }
 
@@ -433,7 +535,7 @@ function shoot() {
   spawnBullet(muzzle, dir, 55, 'player', 34);
   burst(muzzle, 0xffe066, 3, 0.25);
   shake = Math.min(shake + 0.12, 0.35);
-  sfx(340, 0.05, 'square', 0.03);
+  shotSfx();
 }
 
 function findAssistTarget(origin, camDir) {
@@ -526,7 +628,7 @@ function damagePlayer(dmg) {
   S.health -= dmg;
   hurt = Math.min(1, hurt + 0.75);
   shake = Math.min(shake + 0.3, 0.6);
-  sfx(110, 0.12, 'sine', 0.05);
+  hurtSfx();
   if (S.health <= 0) {
     S.health = 0;
     updateHud();
@@ -575,7 +677,7 @@ function updatePickups(dt) {
     let gone = false;
     if (d < 1.3) {
       S.health = Math.min(S.maxHealth, S.health + 30);
-      sfx(700, 0.12, 'sine', 0.04);
+      pickupSfx();
       burst(p.mesh.position, 0x3ddc84, 6, 0.4);
       gone = true;
     }
@@ -881,8 +983,19 @@ function setupInput() {
 
   $('startBtn').addEventListener('click', () => {
     initAudio();
-    startGame();
+    startMusic('calm');
+    startGame(selectedMap);
   });
+  const mapBtns = document.querySelectorAll('.mapBtn');
+  for (let i = 0; i < mapBtns.length; i++) {
+    mapBtns[i].addEventListener('click', (e) => {
+      initAudio();
+      const idx = Number(e.currentTarget.getAttribute('data-map')) || 0;
+      startGame(idx);
+    });
+  }
+  const mb = $('muteBtn');
+  if (mb) mb.addEventListener('click', (e) => { initAudio(); toggleMute(); e.preventDefault(); });
   $('restartBtn').addEventListener('click', () => {
     initAudio();
     startGame();
@@ -893,6 +1006,12 @@ function setupInput() {
 /* audio                                                              */
 /* ------------------------------------------------------------------ */
 
+let noiseBuf = null;
+let muted = false;
+let musicMode = 'calm';
+let musicTimer = null;
+let musicStep = 0;
+
 function initAudio() {
   if (audio) {
     if (audio.state === 'suspended') audio.resume();
@@ -900,27 +1019,137 @@ function initAudio() {
   }
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) audio = new Ctx();
+    if (!Ctx) return;
+    audio = new Ctx();
+    const len = Math.floor(audio.sampleRate * 0.6);
+    noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   } catch (err) {
     audio = null;
   }
 }
 
-function sfx(freq, dur, type, vol) {
-  if (!audio) return;
+function tone(freq, dur, type, vol, endFreq, delay) {
+  if (!audio || muted) return;
   try {
+    const t0 = audio.currentTime + (delay || 0);
     const o = audio.createOscillator();
     const g = audio.createGain();
     o.type = type || 'square';
-    o.frequency.value = freq;
-    const t = audio.currentTime;
-    g.gain.setValueAtTime(vol || 0.03, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.frequency.setValueAtTime(freq, t0);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+    g.gain.setValueAtTime(Math.max(0.0001, vol || 0.03), t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g);
     g.connect(audio.destination);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
   } catch (err) { /* ignore */ }
 }
+
+function noise(dur, f0, f1, vol, delay) {
+  if (!audio || !noiseBuf || muted) return;
+  try {
+    const t0 = audio.currentTime + (delay || 0);
+    const src = audio.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = audio.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(f0, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(80, f1), t0 + dur);
+    const g = audio.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(audio.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  } catch (err) { /* ignore */ }
+}
+
+function sfx(freq, dur, type, vol) {
+  tone(freq, dur, type, vol);
+}
+
+function shotSfx() {
+  noise(0.16, 2800, 260, 0.22);
+  tone(160, 0.13, 'sine', 0.18, 45);
+}
+
+function enemyShotSfx() {
+  noise(0.14, 1500, 200, 0.1);
+  tone(110, 0.12, 'sine', 0.07, 40);
+}
+
+function hurtSfx() {
+  tone(95, 0.2, 'sine', 0.12, 45);
+  noise(0.1, 800, 200, 0.06);
+}
+
+function killSfx() {
+  tone(520, 0.09, 'triangle', 0.05);
+  tone(780, 0.1, 'triangle', 0.04, 0, 0.07);
+}
+
+function pickupSfx() {
+  tone(660, 0.1, 'sine', 0.05);
+  tone(990, 0.12, 'sine', 0.04, 0, 0.08);
+}
+
+function waveSfx() {
+  tone(300, 0.22, 'sawtooth', 0.05);
+  tone(220, 0.3, 'sawtooth', 0.04, 0, 0.16);
+}
+
+function startMusic(mode) {
+  musicMode = mode;
+  if (!audio || muted) return;
+  if (musicTimer) return;
+  musicStep = 0;
+  musicLoop();
+}
+
+function stopMusic() {
+  if (musicTimer) {
+    clearTimeout(musicTimer);
+    musicTimer = null;
+  }
+}
+
+function musicLoop() {
+  if (!audio || muted) {
+    musicTimer = null;
+    return;
+  }
+  const step = musicStep++;
+  if (musicMode === 'calm') {
+    const scale = [220, 261.63, 293.66, 329.63, 392];
+    if (step % 2 === 0) {
+      const n = scale[((step / 2) | 0) % scale.length];
+      tone(n, 1.7, 'sine', 0.03);
+      tone(n * 1.5, 1.7, 'sine', 0.014);
+    }
+    if (step % 8 === 0) tone(110, 3.2, 'sine', 0.026);
+    musicTimer = setTimeout(musicLoop, 900);
+  } else {
+    const riff = [110, 110, 146.83, 110, 164.81, 146.83, 110, 98];
+    if (step % 2 === 0) tone(58, 0.16, 'square', 0.05, 40);
+    else noise(0.05, 6000, 4200, 0.02);
+    tone(riff[step % riff.length], 0.14, 'sawtooth', 0.03);
+    if (step % 8 === 4) noise(0.12, 1800, 400, 0.05);
+    musicTimer = setTimeout(musicLoop, 215);
+  }
+}
+
+function toggleMute() {
+  muted = !muted;
+  const b = $('muteBtn');
+  if (b) b.textContent = muted ? '🔇' : '🔊';
+  if (muted) stopMusic();
+  else startMusic(S.phase === 'play' ? 'hype' : 'calm');
+}
+
 
 init();

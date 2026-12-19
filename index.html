@@ -86,6 +86,19 @@
   }
   .btn:active{ transform:translateY(1px) scale(.99); }
   .best{ margin-top:16px; font-size:13px; opacity:.7; }
+
+  #muteBtn{
+    position:absolute; top:calc(12px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    width:44px; height:44px; border-radius:12px; pointer-events:auto; cursor:pointer;
+    background:rgba(9,17,31,.62); border:1px solid rgba(255,255,255,.14); color:#fff; font-size:19px;
+  }
+  .maps{ display:flex; gap:10px; margin:0 0 20px; flex-wrap:wrap; justify-content:center; }
+  .mapBtn{
+    pointer-events:auto; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.07);
+    color:#fff; font-family:inherit; font-size:14px; font-weight:700; padding:11px 16px; border-radius:13px;
+  }
+  .mapBtn:active{ background:rgba(255,193,26,.25); border-color:var(--gold); }
+  .mapsLabel{ font-size:13px; opacity:.75; margin:0 0 8px; }
   #overScore{ font-size:40px; font-weight:900; color:#fff; margin:2px 0 2px; }
   #overWave{ font-size:14px; opacity:.8; margin-bottom:18px; }
 </style>
@@ -103,6 +116,7 @@
     <div class="big" id="scoreNum">0</div>
     <div id="waveRow">الموجة <span id="waveNum">1</span></div>
   </div>
+  <button id="muteBtn">🔊</button>
   <div id="crosshair"></div>
   <div id="hurt"></div>
 </div>
@@ -118,7 +132,13 @@
   <div class="rules">
     <b>الهاتف:</b> العصا للحركة، اسحب بإصبعك على الشاشة للنظر، وزر «نار» للرمي.<br/>
     <b>الحاسوب:</b> W A S D للحركة، الفأرة للنظر، وزر الفأرة للرمي.<br/>
-    كل موجة أصعب من التي قبلها. التقط الصناديق الخضراء لاستعادة الصحة.
+    كل موجة أصعب من التي قبلها، وكل خريطة لها شكلها. التقط الصناديق الخضراء لاستعادة الصحة. اضغط 🔊 لإسكات الصوت.
+  </div>
+  <div class="mapsLabel">اختر الخريطة:</div>
+  <div class="maps" id="mapRow">
+    <button class="mapBtn" data-map="0">الصحراء</button>
+    <button class="mapBtn" data-map="1">المدينة ليلاً</button>
+    <button class="mapBtn" data-map="2">الثلج</button>
   </div>
   <button class="btn" id="startBtn">ابدأ اللعب</button>
   <div class="best">أفضل نتيجة: <span id="bestStart">0</span></div>
@@ -133,6 +153,6 @@
 </div>
 
 <script src="./three.min.js?v=1"></script>
-<script src="./game.js?v=7"></script>
+<script src="./game.js?v=8"></script>
 </body>
 </html>
