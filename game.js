@@ -34,6 +34,8 @@ function saveBest(v) {
 }
 
 let renderer, scene, camera, clock;
+let hemiLight = null;
+let sunLight = null;
 let playerGroup;
 const obstacles = [];
 const enemies = [];
@@ -79,10 +81,11 @@ function init() {
 
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 240);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b8f57, 0.85));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
-  sun.position.set(24, 38, 16);
-  scene.add(sun);
+  hemiLight = new THREE.HemisphereLight(0xffffff, 0x6b8f57, 0.85);
+  scene.add(hemiLight);
+  sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  sunLight.position.set(24, 38, 16);
+  scene.add(sunLight);
 
   buildWorld(0);
 
@@ -113,7 +116,7 @@ const MAPS = [
   {
     name: 'الصحراء',
     sky: 0xf0d9a8, fog: 0xead7a9, ground: 0xd9c08a, grid1: 0xb8a071, grid2: 0xc4ab7c, wall: 0xb08a55,
-    crates: [0xb98a55, 0xc79a63, 0xd0a06b], arena: 40,
+    crates: [0xb98a55, 0xc79a63, 0xd0a06b], arena: 40, hemi: 0.85, sun: 1.0,
     layout: [
       [0, 0, 3, 2.0, 3, 0], [-7, -7, 4, 2.4, 4, 1], [7, -7, 4, 2.4, 4, 1],
       [-7, 7, 4, 2.4, 4, 1], [7, 7, 4, 2.4, 4, 1],
@@ -125,8 +128,8 @@ const MAPS = [
   },
   {
     name: 'المدينة ليلاً',
-    sky: 0x141a28, fog: 0x1b2233, ground: 0x2b3448, grid1: 0x3a465e, grid2: 0x46536d, wall: 0x4a5568,
-    crates: [0x3f4a5f, 0x55607a, 0x2f3a4d], arena: 46,
+    sky: 0x141a28, fog: 0x1b2233, ground: 0x3a4459, grid1: 0x4a5872, grid2: 0x56647f, wall: 0x4a5568,
+    crates: [0x3f4a5f, 0x55607a, 0x2f3a4d], arena: 46, hemi: 1.25, sun: 1.15,
     layout: [
       [-10, -10, 8, 6, 8, 0], [12, -12, 8, 8, 8, 0], [-12, 12, 8, 7, 8, 0], [10, 10, 8, 5, 8, 0],
       [0, 0, 6, 3, 6, 1],
@@ -139,7 +142,7 @@ const MAPS = [
   {
     name: 'الثلج',
     sky: 0x9fc4e8, fog: 0xdfe9f4, ground: 0xe6eef7, grid1: 0xc7d6e6, grid2: 0xd3dfeb, wall: 0x8fa4bb,
-    crates: [0xa8bcd0, 0xc2d3e2, 0x94a9bf], arena: 36,
+    crates: [0xa8bcd0, 0xc2d3e2, 0x94a9bf], arena: 36, hemi: 0.95, sun: 1.05,
     layout: [
       [0, 0, 5, 3, 5, 0], [-9, -9, 5, 4, 5, 1], [9, 9, 5, 4, 5, 1], [-9, 9, 4, 2.4, 4, 2], [9, -9, 4, 2.4, 4, 2],
       [-18, 0, 2, 4, 14, 1], [18, 0, 2, 4, 14, 1], [0, -18, 14, 4, 2, 1], [0, 18, 14, 4, 2, 1],
@@ -175,6 +178,8 @@ function buildWorld(idx) {
 
   scene.background = new THREE.Color(M.sky);
   scene.fog = new THREE.Fog(M.fog, M.arena * 1.15, M.arena * 2.6);
+  if (hemiLight) hemiLight.intensity = M.hemi || 0.85;
+  if (sunLight) sunLight.intensity = M.sun || 1.0;
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA * 2 + 12, ARENA * 2 + 12),
