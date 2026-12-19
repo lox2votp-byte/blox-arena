@@ -84,7 +84,7 @@ function init() {
   sun.position.set(24, 38, 16);
   scene.add(sun);
 
-  buildWorld();
+  buildWorld(0);
 
   playerGroup = makeCharacter({ body: 0x2f7cf6, head: 0xf5cd30, arms: 0x2b6cd4, legs: 0x1f3f86, gear: 'visor' });
   const gun = makeGun();
@@ -164,6 +164,7 @@ let worldObjects = [];
 let currentMap = 0;
 
 function buildWorld(idx) {
+  if (idx === undefined || !MAPS[idx]) idx = 0;
   const M = MAPS[idx];
   currentMap = idx;
   ARENA = M.arena;
