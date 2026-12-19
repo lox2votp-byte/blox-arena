@@ -77,8 +77,8 @@ function init() {
 
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 240);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6f8f5a, 1.05));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.45);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x5d7f4a, 0.62));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.92);
   sun.position.set(24, 38, 16);
   scene.add(sun);
 
@@ -110,12 +110,12 @@ function onResize() {
 function buildWorld() {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA * 2 + 12, ARENA * 2 + 12),
-    new THREE.MeshLambertMaterial({ color: 0x77bb5c })
+    new THREE.MeshLambertMaterial({ color: 0x5da845 })
   );
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
-  const grid = new THREE.GridHelper(ARENA * 2, 34, 0x5da048, 0x66ab50);
+  const grid = new THREE.GridHelper(ARENA * 2, 34, 0x4c8f3a, 0x549a41);
   grid.position.y = 0.02;
   scene.add(grid);
 
@@ -761,7 +761,7 @@ function setupInput() {
     look.x = e.clientX;
     look.y = e.clientY;
     if (e.pointerType === 'mouse') firing = true;
-    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -805,7 +805,7 @@ function setupInput() {
     if (S.phase !== 'play') return;
     joy.on = true;
     joy.id = e.pointerId;
-    if (joyEl.setPointerCapture) joyEl.setPointerCapture(e.pointerId);
+    try { if (joyEl.setPointerCapture) joyEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
     moveJoy(e);
     e.preventDefault();
   });
