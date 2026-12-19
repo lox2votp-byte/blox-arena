@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<meta name="theme-color" content="#0d1524"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>ساحة بلوكس — لعبة قتال ثلاثية الأبعاد</title>
+<style>
+  :root{ --gold:#ffc21a; --red:#e8443a; --green:#3ddc84; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden; background:#0d1524; color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
+    user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  #game{ position:fixed; inset:0; }
+  #game canvas{ display:block; width:100%; height:100%; }
+
+  /* ---------- HUD ---------- */
+  #hud{ position:fixed; inset:0; pointer-events:none; z-index:5; }
+  .panel{
+    position:absolute; background:rgba(9,17,31,.62); border:1px solid rgba(255,255,255,.14);
+    border-radius:14px; padding:8px 12px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  #healthPanel{ top:calc(12px + env(safe-area-inset-top)); right:12px; min-width:170px; }
+  #healthPanel .label{ font-size:12px; opacity:.85; margin-bottom:6px; display:flex; justify-content:space-between; }
+  #healthBar{ height:12px; border-radius:8px; background:rgba(255,255,255,.16); overflow:hidden; }
+  #healthFill{ height:100%; width:100%; background:linear-gradient(90deg,#3ddc84,#8be36a); transition:width .12s linear; }
+
+  #statsPanel{ top:calc(12px + env(safe-area-inset-top)); left:12px; text-align:center; min-width:110px; }
+  #statsPanel .row{ font-size:12px; opacity:.8; }
+  #statsPanel .big{ font-size:20px; font-weight:800; color:var(--gold); line-height:1.2; }
+  #waveRow{ font-size:12px; opacity:.8; margin-top:4px; }
+
+  #crosshair{
+    position:absolute; left:50%; top:50%; width:26px; height:26px; margin:-13px 0 0 -13px;
+    opacity:.9; transition:transform .08s ease-out;
+  }
+  #crosshair::before,#crosshair::after{
+    content:""; position:absolute; background:#fff; box-shadow:0 0 4px rgba(0,0,0,.7); border-radius:2px;
+  }
+  #crosshair::before{ left:11px; top:0; width:4px; height:26px; }
+  #crosshair::after{ top:11px; left:0; height:4px; width:26px; }
+  #crosshair.hit{ transform:scale(1.45); }
+  #crosshair.hit::before,#crosshair.hit::after{ background:var(--gold); }
+
+  #hurt{ position:absolute; inset:0; background:radial-gradient(circle at 50% 50%, rgba(232,68,58,0) 45%, rgba(232,68,58,.75) 100%); opacity:0; transition:opacity .18s ease-out; }
+
+  /* ---------- controls ---------- */
+  #controls{ position:fixed; inset:0; z-index:6; pointer-events:none; }
+  #joy{
+    position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:calc(24px + env(safe-area-inset-bottom));
+    width:132px; height:132px; border-radius:50%; pointer-events:auto;
+    background:rgba(9,17,31,.42); border:2px solid rgba(255,255,255,.22);
+  }
+  #knob{
+    position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%;
+    background:rgba(255,255,255,.82); border:2px solid rgba(255,255,255,.5);
+    box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
+  #fireBtn{
+    position:absolute; right:calc(20px + env(safe-area-inset-right)); bottom:calc(30px + env(safe-area-inset-bottom));
+    width:104px; height:104px; border-radius:50%; pointer-events:auto;
+    background:radial-gradient(circle at 35% 30%, #ff6b5e, #c92a20); border:3px solid rgba(255,255,255,.35);
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800;
+    box-shadow:0 6px 18px rgba(0,0,0,.4); color:#fff;
+  }
+  #fireBtn:active{ transform:scale(.94); }
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:26px; text-align:center; background:radial-gradient(circle at 50% 20%, #1d3557, #0b1220 75%);
+  }
+  .overlay.hidden{ display:none; }
+  .title{ font-size:34px; font-weight:900; letter-spacing:.5px; color:var(--gold); margin:0 0 6px; }
+  .subtitle{ font-size:15px; opacity:.85; margin:0 0 18px; line-height:1.7; max-width:420px; }
+  .rules{ font-size:13.5px; line-height:2; opacity:.9; max-width:430px; margin:0 0 22px; text-align:right; }
+  .rules b{ color:var(--gold); }
+  .btn{
+    pointer-events:auto; border:none; border-radius:16px; padding:15px 44px; font-size:19px; font-weight:800;
+    background:linear-gradient(180deg,#ffd45e,#f0a800); color:#231a00; box-shadow:0 8px 22px rgba(240,168,0,.35);
+    font-family:inherit;
+  }
+  .btn:active{ transform:translateY(1px) scale(.99); }
+  .best{ margin-top:16px; font-size:13px; opacity:.7; }
+  #overScore{ font-size:40px; font-weight:900; color:#fff; margin:2px 0 2px; }
+  #overWave{ font-size:14px; opacity:.8; margin-bottom:18px; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div class="panel" id="healthPanel">
+    <div class="label"><span>الصحة</span><span id="healthNum">100</span></div>
+    <div id="healthBar"><div id="healthFill"></div></div>
+  </div>
+  <div class="panel" id="statsPanel">
+    <div class="row">النقاط</div>
+    <div class="big" id="scoreNum">0</div>
+    <div id="waveRow">الموجة <span id="waveNum">1</span></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="hurt"></div>
+</div>
+
+<div id="controls">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="fireBtn">نار</div>
+</div>
+
+<div class="overlay" id="startScreen">
+  <h1 class="title">ساحة بلوكس</h1>
+  <p class="subtitle">لعبة قتال ثلاثية الأبعاد بالمكعبات. تحرّك، صوّب، واقضِ على الأعداء قبل أن يقضوا عليك.</p>
+  <div class="rules">
+    <b>الهاتف:</b> العصا للحركة، اسحب بإصبعك على الشاشة للنظر، وزر «نار» للرمي.<br/>
+    <b>الحاسوب:</b> W A S D للحركة، الفأرة للنظر، وزر الفأرة للرمي.<br/>
+    كل موجة أصعب من التي قبلها. التقط الصناديق الخضراء لاستعادة الصحة.
+  </div>
+  <button class="btn" id="startBtn">ابدأ اللعب</button>
+  <div class="best">أفضل نتيجة: <span id="bestStart">0</span></div>
+</div>
+
+<div class="overlay hidden" id="overScreen">
+  <h1 class="title">انتهت اللعبة</h1>
+  <div id="overScore">0</div>
+  <div id="overWave">وصلت إلى الموجة 1</div>
+  <button class="btn" id="restartBtn">أعد المحاولة</button>
+  <div class="best">أفضل نتيجة: <span id="bestOver">0</span></div>
+</div>
+
+<script src="./three.min.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
