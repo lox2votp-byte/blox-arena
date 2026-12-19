@@ -60,6 +60,8 @@ const bulletGeo = new THREE.BoxGeometry(0.09, 0.09, 0.6);
 const bulletMatP = new THREE.MeshBasicMaterial({ color: 0xffe066 });
 const bulletMatE = new THREE.MeshBasicMaterial({ color: 0xff5b4a });
 const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+const shadowGeo = new THREE.CircleGeometry(0.6, 16);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1b2a1a, transparent: true, opacity: 0.22 });
 
 /* ------------------------------------------------------------------ */
 /* build                                                              */
@@ -86,7 +88,7 @@ function init() {
 
   playerGroup = makeCharacter({ body: 0x2f7cf6, head: 0xf5cd30, arms: 0x2b6cd4, legs: 0x1f3f86 });
   const gun = makeGun();
-  gun.position.set(0.42, 1.38, 0.42);
+  gun.position.set(0.46, 1.36, 0.5);
   playerGroup.add(gun);
   playerGroup.userData.armR.rotation.x = -1.15;
   playerGroup.userData.armL.rotation.x = -0.9;
@@ -176,7 +178,10 @@ function makeCharacter(c) {
   legL.position.set(-0.23, 0.4, 0);
   const legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.32), mat(c.legs));
   legR.position.set(0.23, 0.4, 0);
-  g.add(torso, head, armL, armR, legL, legR);
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  g.add(torso, head, armL, armR, legL, legR, shadow);
   g.userData = { armL, armR, legL, legR, head };
   return g;
 }
@@ -185,11 +190,13 @@ function makeGun() {
   const g = new THREE.Group();
   const dark = new THREE.MeshLambertMaterial({ color: 0x2b2f3a });
   const grey = new THREE.MeshLambertMaterial({ color: 0x4a5162 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.85), dark);
-  body.position.set(0, 0, 0.2);
-  const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), grey);
-  barrel.position.set(0, 0.03, 0.78);
-  g.add(body, barrel);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 1.0), dark);
+  body.position.set(0, 0, 0.35);
+  const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.55), grey);
+  barrel.position.set(0, 0.04, 1.0);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.2), dark);
+  grip.position.set(0, -0.22, 0.1);
+  g.add(body, barrel, grip);
   return g;
 }
 
@@ -303,7 +310,7 @@ function spawnEnemy() {
 
   const g = makeCharacter({ body: 0xd23b32, head: 0xf0c04a, arms: 0xb32b24, legs: 0x6f1a16 });
   const gun = makeGun();
-  gun.position.set(0.42, 1.38, 0.42);
+  gun.position.set(0.46, 1.36, 0.5);
   g.add(gun);
   g.userData.armR.rotation.x = -1.15;
   g.userData.armL.rotation.x = -0.9;
