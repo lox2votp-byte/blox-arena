@@ -79,8 +79,8 @@ function init() {
 
   camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 240);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x5d7f4a, 0.62));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.92);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b8f57, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.0);
   sun.position.set(24, 38, 16);
   scene.add(sun);
 
